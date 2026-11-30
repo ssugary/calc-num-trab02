@@ -1,0 +1,431 @@
+CÁLCULO NUMÉRICO (DIM0404) — AVALIAÇÃO 02
+PSEUDOCÓDIGOS DOS ALGORITMOS IMPLEMENTADOS
+
+Convenções (as mesmas dos slides da disciplina)
+  ←        atribuição
+  ▷        comentário
+  A[i][j]  elemento da linha i, coluna j. Os índices começam em 1 aqui.
+           (No código Python eles começam em 0: A[i][j] aqui é a[i-1][j-1] lá.)
+  |x|      valor absoluto
+  n        dimensão do sistema (matriz A é n × n)
+  ε        tolerância (precisão mínima exigida: 10⁻⁶)
+  itmax    número máximo de iterações
+
+Conteúdo
+  1. Sistemas lineares (item 1.2)
+     1.1  Aumentar
+     1.2  Triangulação (eliminação sem pivoteamento)
+     1.3  Retrossubstituição
+     1.4  Substituição progressiva
+     1.5  Eliminação de Gauss
+     1.6  Fatoração LU
+     1.7  Vetor resíduo e critérios das linhas e das colunas
+     1.8  Critério de Sassenfeld
+     1.9  Gauss-Jacobi
+     1.10 Gauss-Seidel
+  2. Interpolação polinomial (item 2.1)
+     2.1  Via sistema linear
+     2.2  Via Lagrange
+     2.3  Via diferenças divididas
+  3. Leitor das matrizes do MatrixMarket (itens 1.3 e 1.4)
+
+
+================================================================================
+1. SISTEMAS LINEARES — A x = b
+================================================================================
+
+--------------------------------------------------------------------------------
+1.1  Aumentar(A, b)
+--------------------------------------------------------------------------------
+Entrada: matriz A (n × n) e vetor b (n).
+Saída:   matriz aumentada Ab (n × (n+1)), com b como última coluna.
+
+  Aumentar(A, b)
+    n ← dimensão de A
+    se n ≠ tamanho de b: erro "tamanho de A diferente do tamanho de b"
+    para i de 1 até n:
+        para j de 1 até n:
+            Ab[i][j] ← A[i][j]
+        Ab[i][n+1] ← b[i]
+    retorne Ab
+
+
+--------------------------------------------------------------------------------
+1.2  Triangulação (eliminação de Gauss sem pivoteamento)
+--------------------------------------------------------------------------------
+Entrada: matriz M com n linhas e c colunas (c = n para a LU; c = n+1 para a
+         matriz aumentada do Gauss) e a tolerância tol (usamos 10⁻¹²).
+Saída:   M triangular superior (zeros abaixo da diagonal) e a matriz de
+         multiplicadores Mult (n × n).
+Obs.:    o pivô é testado nas etapas i = 1 até n−1. O último pivô M[n][n]
+         não é testado aqui; se for 0, a retrossubstituição falha na divisão.
+
+  Triangulacao(M, tol)
+    n ← número de linhas de M
+    c ← número de colunas de M
+    Mult ← matriz n × n de zeros
+    para i de 1 até n−1:                       ▷ etapa i: zera a coluna i
+        pivo ← M[i][i]
+        se |pivo| < tol: erro "pivô nulo na etapa i; é preciso pivoteamento"
+        para j de i+1 até n:                   ▷ cada linha abaixo do pivô
+            m ← M[j][i] / pivo                 ▷ multiplicador
+            Mult[j][i] ← m
+            M[j][i] ← 0
+            para k de i+1 até c:
+                M[j][k] ← M[j][k] − m · M[i][k]    ▷ Lj ← Lj − m·Li
+    retorne M, Mult
+
+
+--------------------------------------------------------------------------------
+1.3  Retrossubstituição
+--------------------------------------------------------------------------------
+Entrada: matriz triangular SUPERIOR U (n × n) e vetor y (n).
+Saída:   vetor x (n) que resolve U x = y.
+
+  Retrossubstituicao(U, y)
+    n ← tamanho de y
+    para i de n até 1, passo −1:               ▷ de baixo para cima
+        soma ← 0
+        para j de i+1 até n:
+            soma ← soma + U[i][j] · x[j]
+        x[i] ← (y[i] − soma) / U[i][i]
+    retorne x
+
+
+--------------------------------------------------------------------------------
+1.4  Substituição progressiva
+--------------------------------------------------------------------------------
+Entrada: matriz triangular INFERIOR L (n × n) e vetor b (n).
+Saída:   vetor y (n) que resolve L y = b.
+
+  SubstituicaoProgressiva(L, b)
+    n ← tamanho de b
+    para i de 1 até n:                         ▷ de cima para baixo
+        soma ← 0
+        para j de 1 até i−1:
+            soma ← soma + L[i][j] · y[j]
+        y[i] ← (b[i] − soma) / L[i][i]
+    retorne y
+
+
+--------------------------------------------------------------------------------
+1.5  Eliminação de Gauss
+--------------------------------------------------------------------------------
+Entrada: A (n × n) e b (n).
+Saída:   solução x (n).
+
+  Gauss(A, b)
+    Ab ← Aumentar(A, b)
+    Ab, _ ← Triangulacao(Ab, tol)              ▷ a última coluna é transformada junto
+    para i de 1 até n:
+        U[i][j] ← Ab[i][j]   para j de 1 até n     ▷ parte triangular
+        y[i]    ← Ab[i][n+1]                       ▷ b já transformado
+    retorne Retrossubstituicao(U, y)
+
+
+--------------------------------------------------------------------------------
+1.6  Fatoração LU  (A = L · U)
+--------------------------------------------------------------------------------
+Entrada: A (n × n) e, para resolver, b (n).
+Saída:   L (triangular inferior, diagonal 1), U (triangular superior) e x.
+Obs.:    a fatoração é feita uma única vez; resolver para outro b custa só as
+         duas substituições.
+
+  FatoracaoLU(A)
+    U ← cópia de A                             ▷ a matriz original não é alterada
+    U, L ← Triangulacao(U, tol)                ▷ L recebe os multiplicadores
+    para i de 1 até n:
+        L[i][i] ← 1
+    retorne L, U
+
+  ResolverLU(L, U, b)
+    y ← SubstituicaoProgressiva(L, b)          ▷ 1) L y = b
+    x ← Retrossubstituicao(U, y)               ▷ 2) U x = y
+    retorne x
+
+  LU(A, b)
+    L, U ← FatoracaoLU(A)
+    retorne ResolverLU(L, U, b)
+
+
+--------------------------------------------------------------------------------
+1.7  Vetor resíduo  (e critérios das linhas e das colunas)
+--------------------------------------------------------------------------------
+Entrada: A (n × n), solução aproximada x (n) e b (n).
+Saída:   vetor resíduo r (n). Quanto mais perto de 0, melhor a solução.
+Obs.:    para resumir r em um número pode-se usar a norma do máximo,
+         ‖r‖∞ = max_i |r[i]|.
+
+  Residuo(A, x, b)
+    n ← tamanho de b
+    para i de 1 até n:
+        soma ← 0
+        para j de 1 até n:
+            soma ← soma + A[i][j] · x[j]
+        r[i] ← b[i] − soma
+    retorne r
+
+Critério das linhas (suficiente para Jacobi e Seidel). Desigualdade ESTRITA.
+
+  CriterioLinhas(A)
+    para i de 1 até n:
+        soma ← 0
+        para j de 1 até n:
+            se j ≠ i: soma ← soma + |A[i][j]|
+        se não (|A[i][i]| > soma): retorne falso
+    retorne verdadeiro
+
+Critério das colunas: igual ao das linhas, trocando o papel de i e j.
+
+  CriterioColunas(A)
+    para j de 1 até n:
+        soma ← 0
+        para i de 1 até n:
+            se i ≠ j: soma ← soma + |A[i][j]|
+        se não (|A[j][j]| > soma): retorne falso
+    retorne verdadeiro
+
+
+--------------------------------------------------------------------------------
+1.8  Critério de Sassenfeld  (só para Gauss-Seidel)
+--------------------------------------------------------------------------------
+Entrada: A (n × n).
+Saída:   verdadeiro se max β < 1 (convergência garantida); falso caso contrário.
+Obs.:    para i = 1 o primeiro laço não executa e β[1] = Σ_{j>1} |A[1][j]| / |A[1][1]|.
+         Para j < i usa os β já calculados; para j > i entra com peso 1.
+
+  Sassenfeld(A)
+    n ← dimensão de A
+    para i de 1 até n:
+        se A[i][i] = 0: retorne falso
+        soma ← 0
+        para j de 1 até i−1:
+            soma ← soma + |A[i][j]| · β[j]
+        para j de i+1 até n:
+            soma ← soma + |A[i][j]|
+        β[i] ← soma / |A[i][i]|
+    retorne (max_i β[i] < 1)
+
+
+--------------------------------------------------------------------------------
+1.9  Gauss-Jacobi
+--------------------------------------------------------------------------------
+Entrada: A (n × n), b (n), tolerância ε (≤ 10⁻⁶) e itmax.
+Saída:   aproximação x (n), número de iterações k e se convergiu (verdadeiro/falso).
+Parada:  distância absoluta E distância relativa, ambas menores que ε.
+Obs.:    todos os x[i] da iteração k usam SÓ valores da iteração k−1 (x_ant).
+         Depois de terminar, calcular r ← Residuo(A, x, b).
+
+  GaussJacobi(A, b, ε, itmax)
+    n ← dimensão de A
+    para i de 1 até n:
+        se A[i][i] = 0: erro "não dá para isolar x[i]"
+    verificar CriterioLinhas e CriterioColunas    ▷ só avisa se ambos falharem
+    para i de 1 até n: x_ant[i] ← b[i] / A[i][i]  ▷ x(0)
+    para k de 1 até itmax:
+        para i de 1 até n:
+            soma ← 0
+            para j de 1 até n:
+                se j ≠ i: soma ← soma + A[i][j] · x_ant[j]
+            x[i] ← (b[i] − soma) / A[i][i]
+        Dabs ← max_i |x[i] − x_ant[i]|
+        Drel ← Dabs / max_i |x[i]|                ▷ se max_i |x[i]| = 0, Drel ← Dabs
+        se Dabs < ε e Drel < ε: retorne x, k, verdadeiro
+        x_ant ← x
+    retorne x_ant, itmax, falso                   ▷ aviso: não convergiu
+
+
+--------------------------------------------------------------------------------
+1.10 Gauss-Seidel
+--------------------------------------------------------------------------------
+Entrada: A (n × n), b (n), tolerância ε (≤ 10⁻⁶) e itmax.
+Saída:   aproximação x (n), número de iterações k e se convergiu (verdadeiro/falso).
+Parada:  distância absoluta E distância relativa, ambas menores que ε.
+Obs.:    diferença para o Jacobi: x[i] usa os valores NOVOS já calculados nesta
+         iteração (j < i) e os antigos (j > i). Por isso o vetor é atualizado
+         no lugar, e x_ant guarda uma cópia só para medir a distância.
+
+  GaussSeidel(A, b, ε, itmax)
+    n ← dimensão de A
+    para i de 1 até n:
+        se A[i][i] = 0: erro "não dá para isolar x[i]"
+    verificar CriterioLinhas, Sassenfeld e CriterioColunas   ▷ só avisa se todos falharem
+    para i de 1 até n: x[i] ← b[i] / A[i][i]      ▷ x(0)
+    para k de 1 até itmax:
+        x_ant ← cópia de x
+        para i de 1 até n:
+            soma ← 0
+            para j de 1 até i−1:
+                soma ← soma + A[i][j] · x[j]      ▷ já novos
+            para j de i+1 até n:
+                soma ← soma + A[i][j] · x_ant[j]  ▷ ainda antigos
+            x[i] ← (b[i] − soma) / A[i][i]
+        Dabs ← max_i |x[i] − x_ant[i]|
+        Drel ← Dabs / max_i |x[i]|                ▷ se max_i |x[i]| = 0, Drel ← Dabs
+        se Dabs < ε e Drel < ε: retorne x, k, verdadeiro
+    retorne x, itmax, falso                       ▷ aviso: não convergiu
+
+
+================================================================================
+2. INTERPOLAÇÃO POLINOMIAL
+================================================================================
+Em todos os métodos: são dados m pontos distintos (x[1], y[1]), ..., (x[m], y[m])
+e um valor x_alvo. O polinômio interpolador tem grau m − 1 (m pontos → grau m−1;
+para grau n usar n+1 pontos). Saída: P(x_alvo).
+Os fluxogramas de 2.1 acompanham estes pseudocódigos como entrega separada.
+
+--------------------------------------------------------------------------------
+2.1  Interpolação via sistema linear
+--------------------------------------------------------------------------------
+Ideia: P(x) = c[1] + c[2]·x + ... + c[m]·x^(m−1). Exigir P(x[i]) = y[i] para os
+m pontos dá um sistema m × m (matriz de Vandermonde) cuja solução são os c[j].
+
+  InterpSistemaLinear(x, y, x_alvo)
+    m ← tamanho de x
+    para i de 1 até m:
+        para j de 1 até m:
+            A[i][j] ← x[i]^(j−1)               ▷ linha i: 1, x[i], x[i]², ...
+    c ← Gauss(A, y)                            ▷ ou LU(A, y): seção 1
+    P ← 0
+    para j de 1 até m:
+        P ← P + c[j] · x_alvo^(j−1)
+    retorne P
+
+
+--------------------------------------------------------------------------------
+2.2  Interpolação de Lagrange
+--------------------------------------------------------------------------------
+Ideia: P(x) = Σ_i y[i] · L_i(x), com L_i(x) = Π_{j≠i} (x − x[j]) / (x[i] − x[j]).
+L_i vale 1 em x[i] e 0 nos demais pontos, então não há sistema a resolver.
+
+  Lagrange(x, y, x_alvo)
+    m ← tamanho de x
+    P ← 0
+    para i de 1 até m:
+        L ← 1
+        para j de 1 até m:
+            se j ≠ i:
+                L ← L · (x_alvo − x[j]) / (x[i] − x[j])
+        P ← P + y[i] · L
+    retorne P
+
+Interpolação inversa (usada no item 2.4c): trocar os papéis, isto é, chamar
+Lagrange(y, x, valor_de_y) para obter o x em que a função vale valor_de_y.
+
+
+--------------------------------------------------------------------------------
+2.3  Interpolação via diferenças divididas (forma de Newton)
+--------------------------------------------------------------------------------
+Ideia: P(x) = D[1][1] + D[1][2]·(x−x[1]) + D[1][3]·(x−x[1])(x−x[2]) + ...
+onde a coluna j da tabela D guarda as diferenças divididas de ordem j−1.
+
+  DiferencasDivididas(x, y, x_alvo)
+    m ← tamanho de x
+    D ← matriz m × m de zeros
+    para i de 1 até m: D[i][1] ← y[i]          ▷ ordem 0
+
+    para j de 2 até m:                         ▷ constrói a tabela, coluna a coluna
+        para i de 1 até m−j+1:
+            D[i][j] ← (D[i+1][j−1] − D[i][j−1]) / (x[i+j−1] − x[i])
+
+    P ← D[1][1]                                ▷ avalia usando a 1ª linha da tabela
+    produto ← 1
+    para i de 2 até m:
+        produto ← produto · (x_alvo − x[i−1])
+        P ← P + D[1][i] · produto
+    retorne P
+
+
+================================================================================
+3. LEITOR DAS MATRIZES DO MATRIXMARKET (itens 1.3 e 1.4)
+================================================================================
+Entrada: caminho de um arquivo Matrix Market (.mtx) ou Harwell-Boeing, que pode
+         estar compactado (.gz).
+Saída:   matriz densa A (n × n), com o triângulo superior preenchido quando a
+         matriz é simétrica. As matrizes bcsstk22/23/24 são simétricas e os
+         arquivos trazem só o triângulo inferior.
+
+--------------------------------------------------------------------------------
+3.1  Roteamento e inserção
+--------------------------------------------------------------------------------
+
+  LerMatriz(caminho)
+    linhas ← lê todas as linhas do arquivo      ▷ descompacta se terminar em .gz
+    se linhas[1] começa com "%%MatrixMarket":   ▷ formato detectado pelo conteúdo
+        retorne LerMatrixMarket(linhas)
+    senão:
+        retorne LerHarwellBoeing(linhas)
+
+  Inserir(A, i, j, v, simetria)                 ▷ simetria ∈ {geral, simétrica, antissimétrica}
+    se i ou j fora da matriz: erro
+    A[i][j] ← v
+    se i ≠ j:
+        se simetria = simétrica:      A[j][i] ← v
+        se simetria = antissimétrica: A[j][i] ← −v
+
+
+--------------------------------------------------------------------------------
+3.2  Matrix Market (coordenado)
+--------------------------------------------------------------------------------
+Formato: cabeçalho "%%MatrixMarket matrix coordinate <campo> <simetria>", linhas
+de comentário iniciadas por %, uma linha "linhas colunas entradas" e depois uma
+linha "i j valor" por entrada (índices a partir de 1).
+
+  LerMatrixMarket(linhas)
+    <campo>, <simetria> ← 4º e 5º termos do cabeçalho
+    se formato ≠ coordenado, campo ∉ {real, integer, pattern} ou
+       simetria ∉ {geral, simétrica, antissimétrica}: erro "não suportado"
+    pular linhas de comentário (%) e linhas em branco
+    nl, nc, nnz ← primeira linha restante
+    A ← matriz nl × nc de zeros
+    lidas ← 0
+    para cada linha restante não vazia:
+        i, j ← primeiros dois termos − 1        ▷ arquivo conta de 1; o vetor, de 0
+        v ← 1 se campo = pattern, senão valor do 3º termo
+        Inserir(A, i, j, v, simetria)
+        lidas ← lidas + 1
+    se lidas ≠ nnz: erro "número de entradas inconsistente"
+    retorne A
+
+
+--------------------------------------------------------------------------------
+3.3  Harwell-Boeing (compressed column)
+--------------------------------------------------------------------------------
+Estrutura: linha 1 título; linha 2 nº de linhas de texto de cada seção; linha 3
+tipo (ex.: RSA) e dimensões; linha 4 formatos Fortran; linha 5 só se houver
+lado direito; depois ponteiros de coluna, índices de linha e valores.
+Os campos têm LARGURA FIXA (ex.: (16I5), (1P,5E16.8)) e podem vir colados, sem
+espaço, e com expoente D em vez de E. Por isso cada linha é cortada pela largura.
+
+  LerHarwellBoeing(linhas)
+    ptrcrd, indcrd, valcrd, rhscrd ← linha 2
+    tipo ← 3 primeiros caracteres da linha 3     ▷ 1ª letra: R real; 2ª: S simétrica, U sem simetria
+    nl, nc, nnz ← linha 3
+    se tipo é complexo ou não é montado ("A"): erro "não suportado"
+    fmt_ptr, fmt_ind, fmt_val ← trechos entre parênteses da linha 4
+    ini ← 5 se rhscrd = 0, senão 6               ▷ primeira linha de dados
+
+    ponteiros ← LerSecao(ini,               ptrcrd, nc+1, fmt_ptr, inteiro)
+    indices   ← LerSecao(ini+ptrcrd,        indcrd, nnz,  fmt_ind, inteiro)
+    valores   ← LerSecao(ini+ptrcrd+indcrd, valcrd, nnz,  fmt_val, real)
+
+    A ← matriz nl × nc de zeros
+    para j de 1 até nc:                          ▷ coluna por coluna
+        para p de ponteiros[j] até ponteiros[j+1] − 1:
+            Inserir(A, indices[p] − 1, j − 1, valores[p], simetria)
+    retorne A
+
+  LerSecao(inicio, n_linhas, quantidade, fmt, converter)
+    por_linha, largura ← extrai de fmt             ▷ (1P,5E16.8) → 5 campos de 16
+    valores ← lista vazia
+    para cada uma das n_linhas linhas a partir de inicio:
+        para c de 1 até por_linha:
+            campo ← caracteres de (c−1)·largura+1 até c·largura da linha
+            se campo em branco: parar esta linha
+            valores ← valores + converter(campo)   ▷ real: troca D por E antes
+            se tamanho de valores = quantidade: retorne valores
+    retorne valores                                ▷ (plano B: separar por espaços)
+
+================================================================================
+FIM
+================================================================================

@@ -1,0 +1,11 @@
+%%MatrixMarket matrix coordinate real symmetric
+% teste 1: simetrica 4x4, diagonal dominante
+4 4 8
+1 1 4.0
+2 1 -1.0
+4 1 2.0
+2 2 5.0
+3 2 3.0
+3 3 6.0
+4 3 -2.0
+4 4 7.0
