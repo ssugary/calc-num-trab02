@@ -13,9 +13,11 @@ def interpolacao_sistema_linear(x, y, x_alvo):
             A[i][j] = x[i] ** j
 
     coef = np.linalg.solve(A, y)  # Se quiser, podemos substituir isso por algum método de resolução de sistemas lineares que implementamos
-    y_alvo = sum(coef[i] * (x_alvo**i) for i in range(n))
+    y_alvo = 0.0
+    for c in reversed(coef):
+        y_alvo = y_alvo * x_alvo + c
 
-    return float(y_alvo)
+    return y_alvo
 
 
 def interpolacao_lagrange(x, y, x_alvo):
@@ -30,7 +32,7 @@ def interpolacao_lagrange(x, y, x_alvo):
 
         y_alvo += y[i] * L_i
 
-    return float(y_alvo)
+    return y_alvo
 
 
 def interpolacao_diferencas_divididas(x, y, x_alvo):
@@ -49,7 +51,7 @@ def interpolacao_diferencas_divididas(x, y, x_alvo):
         x_term *= x_alvo - x[i - 1]
         y_alvo += dd[0][i] * x_term
 
-    return float(y_alvo)
+    return y_alvo
 
 
 def gauss(a: list[list[float]], b: list[float]) -> list[float]:

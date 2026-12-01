@@ -550,7 +550,7 @@ def _plotar_erro(
     Desenha |f(x) - P(x)| (escala log) dos três métodos, um painel por grau.
     Nos nós o erro é 0 e não existe em escala log, então é limitado a 1e-17 (piso).
     """
-    xs = np.linspace(a, b, 1000)
+    xs = np.linspace(a, b, 10000)
     fig, eixos = plt.subplots(
         1, len(graus), figsize=(5.2 * len(graus), 5), squeeze=False
     )
@@ -558,12 +558,13 @@ def _plotar_erro(
     indice = iter(range(len(eixos)))
 
     def desenhar(n, x_pontos, y_pontos):
+        xs = np.unique(np.concatenate([np.linspace(a, b, 10000), x_pontos]))
         ax = eixos[next(indice)]
         exato = [f(x) for x in xs]
         for nome, metodo in METODOS_INTERPOLACAO.items():
             cor, linha, _ = ESTILO_INTERPOLACAO[nome]
             interp = _avaliar(metodo, x_pontos, y_pontos, xs)
-            erro = [max(exato[i] - interp[i], 1e-14) for i in range(len(exato))]
+            erro = [max(abs(exato[i] - interp[i]), 1e-14) for i in range(len(exato))]
             ax.semilogy(xs, erro, color=cor, linestyle=linha, linewidth=1.6, label=nome)
         ax.plot(
             x_pontos,
