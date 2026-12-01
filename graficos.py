@@ -4,7 +4,7 @@ from metodos import interpolacao_sistema_linear
 from funcoes import f_25
 
 def plotar_25():
-    x_real = np.linspace(0, 4, 200)
+    x_real = np.linspace(0, 4, 20000)
     y_real = [f_25(x) for x in x_real]
     
     plt.figure(figsize=(10, 6))
@@ -29,3 +29,5 @@ def plotar_25():
     plt.grid(True)
     plt.ylim(-1, 2) 
     plt.show()
+
+plotar_25()

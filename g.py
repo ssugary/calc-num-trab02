@@ -480,7 +480,7 @@ def _avaliar(metodo: Callable, x_pontos, y_pontos, xs) -> np.ndarray:
     Entrada: método de interpolação, nós, valores nos nós e pontos onde avaliar.
     Saída: array com P(xs).
     """
-    return np.array([metodo(x_pontos, y_pontos, xi) for xi in xs])
+    return [float(metodo(x_pontos, y_pontos, xi)) for xi in xs]
 
 
 def _grade_interpolacao(
@@ -550,7 +550,7 @@ def _plotar_erro(
     Desenha |f(x) - P(x)| (escala log) dos três métodos, um painel por grau.
     Nos nós o erro é 0 e não existe em escala log, então é limitado a 1e-17 (piso).
     """
-    xs = np.linspace(a, b, 400)
+    xs = np.linspace(a, b, 1000)
     fig, eixos = plt.subplots(
         1, len(graus), figsize=(5.2 * len(graus), 5), squeeze=False
     )
@@ -559,12 +559,11 @@ def _plotar_erro(
 
     def desenhar(n, x_pontos, y_pontos):
         ax = eixos[next(indice)]
-        exato = np.array([f(x) for x in xs])
+        exato = [f(x) for x in xs]
         for nome, metodo in METODOS_INTERPOLACAO.items():
             cor, linha, _ = ESTILO_INTERPOLACAO[nome]
-            erro = np.maximum(
-                np.abs(exato - _avaliar(metodo, x_pontos, y_pontos, xs)), 1e-17
-            )
+            interp = _avaliar(metodo, x_pontos, y_pontos, xs)
+            erro = [max(exato[i] - interp[i], 1e-14) for i in range(len(exato))]
             ax.semilogy(xs, erro, color=cor, linestyle=linha, linewidth=1.6, label=nome)
         ax.plot(
             x_pontos,
@@ -764,52 +763,52 @@ def gerar_todos(
     Saída: nenhuma.
     """
     # name, itmax da convergência, roda diretos na comparação?, faz LU?
-    pequenas = [
-        ("bcsstk20", 200, True, True),
-        ("bcsstk21", 200, True, True),
-        ("bcsstk22", 6000, True, True),
-    ]
-    grandes = [("bcsstk23", 30, False, False), ("bcsstk24", 30, False, False)]
-    matrizes = pequenas + (grandes if incluir_grandes else [])
+    # pequenas = [
+    #     ("bcsstk20", 200, True, True),
+    #     ("bcsstk21", 200, True, True),
+    #     ("bcsstk22", 6000, True, True),
+    # ]
+    # grandes = [("bcsstk23", 30, False, False), ("bcsstk24", 30, False, False)]
+    # matrizes = pequenas + (grandes if incluir_grandes else [])
 
-    for nome, itmax, diretos, com_lu in matrizes:
-        print(f"{nome}...")
-        a = ler_arquivo(f"{pasta_dados}/{nome}.mtx")
-        random.seed(semente)
-        b = gerarb(len(a))
-        base = f"{pasta}/{nome}"
+    # for nome, itmax, diretos, com_lu in matrizes:
+    #     print(f"{nome}...")
+    #     a = ler_arquivo(f"{pasta_dados}/{nome}.mtx")
+    #     random.seed(semente)
+    #     b = gerarb(len(a))
+    #     base = f"{pasta}/{nome}"
 
-        plotar_esparsidade(a, nome, f"{base}_esparsidade.png", mostrar)
-        if com_lu:
-            plotar_fatoracao_lu(a, nome, salvar=f"{base}_lu.png", mostrar=mostrar)
-        plotar_convergencia(
-            a,
-            b,
-            itmax=itmax,
-            n_amostras=40 if itmax > 100 else 12,
-            titulo=nome,
-            salvar=f"{base}_convergencia.png",
-            mostrar=mostrar,
-        )
-        plotar_comparacao_metodos(
-            a,
-            b,
-            itmax=itmax,
-            diretos=diretos,
-            titulo=nome,
-            salvar=f"{base}_comparacao.png",
-            mostrar=mostrar,
-        )
+    #     plotar_esparsidade(a, nome, f"{base}_esparsidade.png", mostrar)
+    #     if com_lu:
+    #         plotar_fatoracao_lu(a, nome, salvar=f"{base}_lu.png", mostrar=mostrar)
+    #     plotar_convergencia(
+    #         a,
+    #         b,
+    #         itmax=itmax,
+    #         n_amostras=40 if itmax > 100 else 12,
+    #         titulo=nome,
+    #         salvar=f"{base}_convergencia.png",
+    #         mostrar=mostrar,
+    #     )
+    #     plotar_comparacao_metodos(
+    #         a,
+    #         b,
+    #         itmax=itmax,
+    #         diretos=diretos,
+    #         titulo=nome,
+    #         salvar=f"{base}_comparacao.png",
+    #         mostrar=mostrar,
+    #     )
 
-    print("2x2...")
-    plotar_trajetorias_2x2(salvar=f"{pasta}/trajetorias_2x2.png", mostrar=mostrar)
-    print("interpolação...")
-    plotar_interpolacao_exp(salvar=f"{pasta}/interp_exp.png", mostrar=mostrar)
+    # print("2x2...")
+    # plotar_trajetorias_2x2(salvar=f"{pasta}/trajetorias_2x2.png", mostrar=mostrar)
+    # print("interpolação...")
+    # plotar_interpolacao_exp(salvar=f"{pasta}/interp_exp.png", mostrar=mostrar)
     plotar_erro_exp(salvar=f"{pasta}/erro_exp.png", mostrar=mostrar)
-    plotar_25(salvar=f"{pasta}/interp_25.png", mostrar=mostrar)
+    # plotar_25(salvar=f"{pasta}/interp_25.png", mostrar=mostrar)
     plotar_erro_25(salvar=f"{pasta}/erro_25.png", mostrar=mostrar)
-    plotar_co2(salvar=f"{pasta}/co2.png", mostrar=mostrar)
-    print(f"Figuras salvas em {pasta}/")
+    # plotar_co2(salvar=f"{pasta}/co2.png", mostrar=mostrar)
+    # print(f"Figuras salvas em {pasta}/")
 
 
 if __name__ == "__main__":

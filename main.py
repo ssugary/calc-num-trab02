@@ -10,6 +10,8 @@ def main():
     for n in graus:
         x_pontos = np.linspace(1, 3, n+1)
         y_pontos = [f_exp(xi) for xi in x_pontos]
+        print(y_pontos)
+        print([interpolacao_lagrange(x_pontos, y_pontos, x) for x in x_pontos])
         x_teste = 2.5
         y_real = f_exp(x_teste)
         
@@ -18,9 +20,9 @@ def main():
         y_aprox_dd  = interpolacao_diferencas_divididas(x_pontos, y_pontos, x_teste)
         
         print(f"\nGrau {n} (onde o Valor reeal em x={x_teste} é {y_real:.6f}):")
-        print(f" Sist. Linear : Aprox = {y_aprox_sis:.6f} | Erro = {abs(y_real-y_aprox_sis):.2e}")
-        print(f" Lagrange     : Aprox = {y_aprox_lag:.6f} | Erro = {abs(y_real-y_aprox_lag):.2e}")
-        print(f" Dif. Divid.  : Aprox = {y_aprox_dd:.6f} | Erro = {abs(y_real-y_aprox_dd):.2e}")
+        print(f" Sist. Linear : Aprox = {y_aprox_sis:.6f} | Erro = {abs(y_real-y_aprox_sis):.2f}")
+        print(f" Lagrange     : Aprox = {y_aprox_lag:.6f} | Erro = {abs(y_real-y_aprox_lag):.2f}")
+        print(f" Dif. Divid.  : Aprox = {y_aprox_dd:.6f} | Erro = {abs(y_real-y_aprox_dd):.2f}")
 
     print("\nFunção f(x) = 1/(1+25x²)")
     graus_25 = [4, 10, 15]
